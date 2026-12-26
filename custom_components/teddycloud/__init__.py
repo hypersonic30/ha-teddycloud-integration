@@ -32,6 +32,7 @@ from .player_view import TeddyCloudPlayerView
 from .remux_view import TeddyCloudRemuxView
 from .sidecar_api import SidecarApiClient
 from .stream_view import TeddyCloudStreamView
+from .tag_audio import TAG_AUDIO_KEY, TagAudio
 from .tonies_catalog import ToniesJsonCatalog
 from .wishlist import Wishlist
 from .wishlist_backup_import import async_import_matching_wishlist_items
@@ -58,6 +59,8 @@ CONTENT_CACHE_KEY = "_content_cache"
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async_register_services(hass)
     hass.data.setdefault(DOMAIN, {})[CONTENT_CACHE_KEY] = ContentCache(hass)
+    # For other integrations in this Home Assistant (Books: put an audiobook on a figure); see tag_audio.py.
+    hass.data[DOMAIN][TAG_AUDIO_KEY] = TagAudio(hass)
     hass.http.register_view(TeddyCloudStreamView())
     hass.http.register_view(TeddyCloudPlayerView())
     hass.http.register_view(TeddyCloudRemuxView())

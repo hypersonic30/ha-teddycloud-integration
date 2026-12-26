@@ -30,6 +30,7 @@ DEFAULT_GITHUB_BRANCH = "main"
 DEFAULT_GITHUB_CHECK_INTERVAL = 10
 
 REQUEST_TIMEOUT = 8
+UPLOAD_TIMEOUT = 3600  # one audio file of an audiobook, up to about 1 GB
 UPDATE_INTERVAL = 20
 
 # "internal.*" settings are not listed by /api/settings/getIndex but are

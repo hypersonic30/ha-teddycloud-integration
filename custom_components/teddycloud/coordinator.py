@@ -57,6 +57,19 @@ def _parse_int(text: str) -> int | None:
     return int(text) if text.lstrip("-").isdigit() else None
 
 
+def shown_info(tag: dict) -> dict:
+    """Title and tracks of what the figure PLAYS. teddyCloud keeps describing the figure itself in `tonieInfo`; when something else was put
+    on it, `sourceInfo` names that (if teddyCloud knows it)."""
+    source = tag.get("sourceInfo") or {}
+    return source if tag.get("source") and (source.get("episode") or source.get("series")) else tag.get("tonieInfo") or {}
+
+
+def picture_url(info: dict) -> str | None:
+    """Only addresses a browser can open: teddyCloud's own pictures are relative paths, which would point at Home Assistant."""
+    picture = info.get("picture") or ""
+    return picture if picture.startswith(("https://", "http://")) else None
+
+
 def _build_library(tags: list[dict], entry_id: str, box_id: str) -> list[dict]:
     """Cached, playable tags only — skips system tags and ones still downloading.
 
@@ -74,7 +87,7 @@ def _build_library(tags: list[dict], entry_id: str, box_id: str) -> list[dict]:
         ruid = tag.get("ruid")
         if not ruid:
             continue
-        info = tag.get("tonieInfo") or {}
+        info = shown_info(tag)
         title = info.get("episode") or info.get("series") or ruid
         # Per-track start offsets (seconds), straight from teddyCloud's own
         # Ogg granule-position parsing of the actual audio file. Paired up
@@ -99,13 +112,13 @@ def _build_library(tags: list[dict], entry_id: str, box_id: str) -> list[dict]:
                 "ruid": ruid,
                 "title": title,
                 "series": info.get("series") or None,
-                "picture": info.get("picture"),
+                "picture": picture_url(info),
                 "chapters": chapters,
                 # tonies.json's own identifier for this Tonie, when
                 # recognized (None for a custom/unrecognized one) - lets
                 # the wishlist (wishlist.py) match "do we now own this"
                 # by a stable ID instead of fuzzy title comparison.
-                "model": info.get("model") or None,
+                "model": (tag.get("tonieInfo") or {}).get("model") or None,
                 "audio_url": f"/api/teddycloud/stream/{entry_id}/{box_id}/{ruid}",
                 # A standalone player page (see player_view.py), meant to be
                 # opened in its own tab rather than played inline: a full HA
