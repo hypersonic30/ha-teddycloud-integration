@@ -84,6 +84,11 @@ def bytes_per_second(bitrate: int = DEFAULT_BITRATE) -> float:
     return bitrate * 118.9
 
 
+def _work_dir(name: str) -> str:
+    """Where the pieces of this book wait in the library; the same again after a restart."""
+    return f"/{LIBRARY_DIR}/tmp-{hashlib.sha1(name.encode()).hexdigest()[:12]}"
+
+
 def _figure(tag: dict, cloud: bool) -> dict:
     """One figure as the caller sees it. kind: `original` (bought, teddyCloud knows it), `blank` (nothing on it), `custom` (own content)."""
     info, source = tag.get("tonieInfo") or {}, str(tag.get("source") or "")
@@ -105,6 +110,7 @@ def _figure(tag: dict, cloud: bool) -> dict:
         "content": title if source else None,             # what was put on it instead of its own content
         "own": own,
         "source": source,
+        "playable": bool(tag.get("exists")),             # False: its file was deleted in teddyCloud
         # Can the original be brought back? teddyCloud has a copy, or may ask the manufacturer's cloud for one. A copy cannot be seen while
         # something else is on the figure (None).
         "original_safe": None if not known or source else bool(tag.get("exists")) or (cloud and bool(tag.get("hasCloudAuth"))),
@@ -230,7 +236,10 @@ class TagAudio:
         client = self._server(entry_id).client
         try:
             taf = await self.async_find(entry_id, name)
-            return await self._follow(entry_id, name, None, await self._rate(client), progress) if taf and not taf.ready else taf
+            if taf and not taf.ready:
+                taf = await self._follow(entry_id, name, None, await self._rate(client), progress)
+                await self._clean_up(client, _work_dir(name))            # whoever uploaded the pieces is not there any more to do it
+            return taf
         except TeddyCloudConnectionError as err:
             raise TagAudioError("unreachable", str(err)) from err
         except TeddyCloudApiError as err:
@@ -241,7 +250,7 @@ class TagAudio:
         if not _NAME.match(name) or len(name.encode()) > MAX_NAME_BYTES or not 0 < len(files) <= MAX_CHAPTERS:
             raise TagAudioError("bad_request", f"a file name and 1 to {MAX_CHAPTERS} audio files are required")
         client = self._server(entry_id).client
-        work = f"/{LIBRARY_DIR}/tmp-{hashlib.sha1(name.encode()).hexdigest()[:12]}"      # the same again after a restart
+        work = _work_dir(name)
         try:
             taf = await self.async_resume(entry_id, name, progress)
             if taf is None:

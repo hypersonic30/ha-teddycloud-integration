@@ -166,6 +166,12 @@ verification — genuine per-tag factory data, not derivable from the UID,
 and reading it requires low-level ISO15693/MIFARE block access no browser
 API exposes, on any platform.
 
+## Audiobooks on figures (for the Books integration)
+
+Since 2.1.0 the [Books integration](https://github.com/hypersonic30/ha-books-integration) can put audiobooks from Audiobookshelf on a figure.
+This integration does the teddyCloud side of it: it lists the figures, uploads the audio, has teddyCloud convert it, assigns the result and
+can restore what the figure played before. There is nothing to set up here; the converted files are in teddyCloud's library under `hoerbuecher`.
+
 ## Wishlist
 
 Each box tracks a small wishlist, stored locally (not in entity state —

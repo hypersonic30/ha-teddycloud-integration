@@ -253,8 +253,12 @@ async def test_after_a_restart_a_running_conversion_is_followed(env):
     env.cloud.dirs["/"]["hoerbuecher"] = {"isDir": True}
     env.cloud.encoded.append(([], ""))
     env.cloud.running = {"name": "Mond [1].taf", "left": 4, "tracks": 2, "done": asyncio.Event()}
-    assert (await env.tags.async_convert("srv", "Mond [1]", env.files)).ready
+    work = tag_audio._work_dir("Mond [1]")
+    env.cloud.dirs["/hoerbuecher"][work.rsplit("/", 1)[1]] = {"isDir": True}
+    env.cloud.dirs[work] = {"001.mp3": {"isDir": False, "size": 1}}
+    assert (await env.tags.async_resume("srv", "Mond [1]")).ready
     assert len(env.cloud.encoded) == 1                            # not started a second time
+    assert list(env.cloud.dirs["/hoerbuecher"]) == ["Mond [1].taf"]       # the uploaded pieces are gone
 
 
 async def test_abandoned_half_file_is_replaced(env):
@@ -303,7 +307,9 @@ async def test_assign_and_release_an_original(env):
     assert env.cloud.tags[ORIGINAL] == before | {"source": "lib://hoerbuecher/Mond [1].taf", "nocloud": True}
     figure = next(f for f in await env.tags.async_figures() if f["ruid"] == ORIGINAL)
     assert (figure["kind"], figure["name"], figure["content"], figure["own"]) == ("original", "Aladdin", "Mond [1]", True)
-    assert env.cache.dropped == [f"srv_box1_{ORIGINAL}"] and env.refreshed
+    assert env.cache.dropped == [f"srv_box1_{ORIGINAL}"] and env.refreshed and figure["playable"] is True
+    env.cloud.dirs["/hoerbuecher"].clear()
+    assert next(f for f in await env.tags.async_figures() if f["ruid"] == ORIGINAL)["playable"] is False
     await env.tags.async_release("srv", ORIGINAL)
     assert env.cloud.tags[ORIGINAL] == before
 
