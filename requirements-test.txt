@@ -1,5 +1,6 @@
-homeassistant==2025.1.4
-pytest==8.3.4
-pytest-asyncio==0.24.0
-pytest-homeassistant-custom-component==0.13.205
+# Brings Home Assistant (2026.10.4) and pytest in the versions it was made for.
+pytest-homeassistant-custom-component==0.13.375
 ha-ffmpeg==3.2.2
+# Home Assistant pins this one in its package_constraints.txt; pip alone takes
+# the newest, which breaks every test.
+habluetooth==7.1.2
